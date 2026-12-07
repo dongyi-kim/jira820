@@ -29,3 +29,4 @@ def test_deleting_a_subtask_removes_its_parent_membership(client, pk):
     response = client.get('/rest/api/2/issue/' + parent)
     assert response.status_code == 200
     assert response.json()['fields']['subtasks'] == []
+    assert client.delete('/rest/api/2/issue/' + parent).status_code == 204

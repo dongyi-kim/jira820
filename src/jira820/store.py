@@ -223,6 +223,9 @@ class Store:
         for sk in list(it.get("subtasks", [])):
             self.issues.pop(sk, None)
         self.issues.pop(key, None)
+        parent = self.issues.get(it.get("parentKey"))
+        if parent:
+            parent["subtasks"] = [sk for sk in parent.get("subtasks", []) if sk != key]
         self.reindex()
         self._touch_persist()
 

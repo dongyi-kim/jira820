@@ -238,18 +238,36 @@ def project_statuses(key: str, request: Request):
 def createmeta(request: Request):
     s = _store(request)
     fields_meta = {
+        "project": {"required": True, "name": "Project", "schema": {"type": "project"}},
         "summary": {"required": True, "name": "Summary", "schema": {"type": "string"}},
         "issuetype": {"required": True, "name": "Issue Type", "schema": {"type": "issuetype"}},
         "assignee": {"required": False, "name": "Assignee", "schema": {"type": "user"}},
         "description": {"required": False, "name": "Description", "schema": {"type": "string"}},
         "labels": {"required": False, "name": "Labels", "schema": {"type": "array"}},
         "duedate": {"required": False, "name": "Due Date", "schema": {"type": "date"}},
+        "priority": {"required": False, "name": "Priority", "schema": {"type": "priority"}},
+        "components": {"required": False, "name": "Components", "schema": {"type": "array", "items": "component"}},
         s.config.sp_field: {"required": False, "name": "Story Points", "schema": {"type": "number"}},
     }
-    itypes = [dict(s.serializer.issuetype_obj(n), fields=fields_meta) for n, _t in s.config.issue_types]
+    itypes = []
+    for name, _tid in s.config.issue_types:
+        kind = s.serializer.issuetype_obj(name)
+        fields = dict(fields_meta)
+        if kind.get("subtask"):
+            fields["parent"] = {"required": True, "name": "Parent", "schema": {"type": "issuelink"}}
+        elif name == "Epic":
+            fields[s.config.epic_name_field] = {"required": True, "name": "Epic Name",
+                "schema": {"type": "string", "custom": "com.pyxis.greenhopper.jira:gh-epic-label"}}
+        else:
+            fields[s.config.epic_link_field] = {"required": False, "name": "Epic Link",
+                "schema": {"type": "any", "custom": "com.pyxis.greenhopper.jira:gh-epic-link"}}
+        itypes.append(dict(kind, fields=fields))
+    projects = sorted(s.project_keys() | {s.config.project_key})
+    requested = {key.strip() for key in request.query_params.get("projectKeys", "").split(",") if key.strip()}
     return {"expand": "projects", "projects": [{
-        "self": f"{_base(request)}/rest/api/2/project/{s.config.project_key}", "id": "10000",
-        "key": s.config.project_key, "name": s.config.project_name, "issuetypes": itypes}]}
+        "self": f"{_base(request)}/rest/api/2/project/{key}", "id": "10000",
+        "key": key, "name": s.config.project_name if key == s.config.project_key else key,
+        "issuetypes": itypes} for key in projects if not requested or key in requested]}
 
 
 @router.get("/rest/api/2/issue/{key}/editmeta")

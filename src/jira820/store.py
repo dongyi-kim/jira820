@@ -215,12 +215,17 @@ class Store:
         self.reindex()
         self._touch_persist()
 
-    def delete_issue(self, key: str):
+    def delete_issue(self, key: str, *, delete_subtasks=False):
         self._require_writable()
         it = self.get_issue(key)
+        if it.get("subtasks") and not delete_subtasks:
+            raise JiraError(400, "Issue has subtasks; set deleteSubtasks=true to delete them together.")
         for sk in list(it.get("subtasks", [])):
             self.issues.pop(sk, None)
         self.issues.pop(key, None)
+        parent = self.issues.get(it.get("parentKey"))
+        if parent:
+            parent["subtasks"] = [sk for sk in parent.get("subtasks", []) if sk != key]
         self.reindex()
         self._touch_persist()
 

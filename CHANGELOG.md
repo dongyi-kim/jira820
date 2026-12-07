@@ -1,5 +1,10 @@
 # 변경 이력
 
+## 0.13.2
+
+- Sub-task가 있는 이슈는 `deleteSubtasks=true`를 명시해야 삭제하도록 Jira8.20.8 동작에 맞췄습니다.
+- 생성 메타데이터에 우선순위·컴포넌트·프로젝트와 타입별 Parent·Epic 필드를 추가했습니다.
+
 ## 0.13.0
 
 - **Confluence 게시 문서 쓰기·계층 탐색** — Space 목록과 루트/하위 문서 pagination,

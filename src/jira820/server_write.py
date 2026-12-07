@@ -36,8 +36,8 @@ async def update_issue(key: str, request: Request):
 
 
 @router.delete("/rest/api/2/issue/{key}")
-async def delete_issue(key: str, request: Request):
-    _store(request).delete_issue(key)
+async def delete_issue(key: str, request: Request, deleteSubtasks: bool = False):
+    _store(request).delete_issue(key, delete_subtasks=deleteSubtasks)
     return Response(status_code=204)
 
 

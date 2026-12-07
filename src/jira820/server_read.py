@@ -262,9 +262,12 @@ def createmeta(request: Request):
             fields[s.config.epic_link_field] = {"required": False, "name": "Epic Link",
                 "schema": {"type": "any", "custom": "com.pyxis.greenhopper.jira:gh-epic-link"}}
         itypes.append(dict(kind, fields=fields))
+    projects = sorted(s.project_keys() | {s.config.project_key})
+    requested = {key.strip() for key in request.query_params.get("projectKeys", "").split(",") if key.strip()}
     return {"expand": "projects", "projects": [{
-        "self": f"{_base(request)}/rest/api/2/project/{s.config.project_key}", "id": "10000",
-        "key": s.config.project_key, "name": s.config.project_name, "issuetypes": itypes}]}
+        "self": f"{_base(request)}/rest/api/2/project/{key}", "id": "10000",
+        "key": key, "name": s.config.project_name if key == s.config.project_key else key,
+        "issuetypes": itypes} for key in projects if not requested or key in requested]}
 
 
 @router.get("/rest/api/2/issue/{key}/editmeta")
